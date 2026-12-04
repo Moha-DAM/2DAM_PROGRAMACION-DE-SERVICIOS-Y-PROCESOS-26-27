@@ -1,0 +1,181 @@
+==============================================================
+  PSP - UD1 PROCESOS EN JAVA
+  Ejercicios resueltos (Ejercicio 1 y Ejercicio 2)
+==============================================================
+
+
+1. QUÉ HAY DENTRO
+-----------------
+
+PSP_UD01_Ejercicios_Procesos/
+    src/ejercicio1/
+        Ejer1.java ... Ejer7.java  -> una clase por ejercicio
+        EjemploLectura.java        -> el programa "hijo" del Ejer7
+    src/ejercicio2/
+        VentanaProcesos.java       -> la ventana con 3 botones
+    archivos/
+        ej6.bat                    -> el .bat ya preparado del Ejer6
+    LEEME.txt                      -> este archivo
+
+Cada .java tiene comentarios que explican los pasos.
+
+
+2. CÓMO ABRIRLO EN ECLIPSE
+--------------------------
+
+1. File > Import > General > Existing Projects into Workspace > Next
+2. Marca "Select archive file", elige este .zip y pulsa Finish.
+3. Para ejecutar una clase: botón derecho > Run As > Java Application
+
+El enunciado dice "proyecto Multiproceso". Si prefieres usar tu
+proyecto, copia los paquetes ejercicio1 y ejercicio2 dentro de su
+carpeta src, y la carpeta "archivos" en la raíz del proyecto
+(al mismo nivel que src).
+
+
+3. LA IDEA DE TODO EL TEMA (4 PASOS)
+------------------------------------
+
+Todos los ejercicios hacen lo mismo:
+
+  1. Preparar el proceso   ProcessBuilder pb = new ProcessBuilder(...);
+  2. Lanzarlo              Process p = pb.start();
+  3. Comunicarse con él    p.getInputStream()  -> leer lo que escribe el hijo
+                           p.getOutputStream() -> escribir al hijo
+  4. Esperar a que acabe   int codigo = p.waitFor();   (0 = todo bien)
+
+Runtime.getRuntime().exec(...) hace lo mismo que pb.start():
+los dos devuelven un objeto Process. (Lo verás en el Ejer5.)
+
+Para los comandos de Windows usamos la consola:
+      "cmd.exe", "/c", "comando"
+  "/c" significa: ejecuta este comando y después cierra la consola.
+
+Los streams se nombran desde el punto de vista del PADRE:
+  getInputStream()  -> lo que ENTRA al padre = la SALIDA del hijo
+  getOutputStream() -> lo que SALE del padre = la ENTRADA del hijo
+  getErrorStream()  -> los errores del hijo
+
+
+4. EJERCICIO 1, UNO A UNO
+-------------------------
+
+EJER 1 - Abrir una aplicación de Windows y mostrar su PID
+  - new ProcessBuilder("notepad.exe")  +  start()  +  p.pid()
+  - Lanzamos notepad.exe directamente, sin cmd. Si lo lanzamos con
+    el cmd, el PID que vemos es el del cmd, no el del Bloc de notas.
+
+EJER 2 - Ejecutar un comando (dir) y mostrar el resultado
+  - new ProcessBuilder("cmd.exe", "/c", "dir")
+  - Leemos la salida carácter a carácter:
+        int c;
+        while ((c = is.read()) != -1) {
+            System.out.print((char) c);
+        }
+    read() devuelve -1 cuando ya no queda nada por leer.
+  - waitFor() espera al proceso y devuelve su código de salida.
+
+EJER 3 - Dirección MAC
+  - Igual que el Ejer2, pero con el comando "getmac".
+
+EJER 4 - Procesos en ejecución
+  - Igual que el Ejer2, pero con el comando "tasklist".
+
+  ==> Ejer2, Ejer3 y Ejer4 son EL MISMO CÓDIGO. Solo cambia el comando.
+
+EJER 5 - Si el Bloc de notas está abierto, cerrarlo
+  - Proceso 1: "tasklist". Esta vez guardamos la salida en un String
+    (salida += (char) c) en lugar de imprimirla.
+  - Si el String contiene "notepad.exe":
+    Proceso 2: "taskkill /F /IM notepad.exe"  (/F = forzar, /IM = nombre)
+  - Usamos toLowerCase() porque, según la versión de Windows,
+    aparece "notepad.exe" o "Notepad.exe".
+  - El proceso 2 está hecho con Runtime para que veas la otra forma.
+  - Para probarlo: abre el Bloc de notas (o ejecuta Ejer1) y luego Ejer5.
+
+EJER 6 - Ejecutar un .bat y guardar la salida y los errores en archivos
+  - El .bat ya está preparado: archivos\ej6.bat
+    Escribe unas líneas, lista la carpeta y lanza un comando que NO
+    existe, para que haya un error.
+  - Lo importante: ANTES de start() redirigimos las salidas:
+        pb.redirectOutput(new File("archivos\\salida_ej6.txt"));
+        pb.redirectError(new File("archivos\\errores_ej6.txt"));
+  - Después de ejecutarlo, pulsa F5 sobre el proyecto en Eclipse y
+    verás los dos archivos nuevos en la carpeta "archivos".
+  - En Java, "\\" dentro de un String es una sola barra "\".
+
+EJER 7 - Enviar un texto a otro programa y leer su respuesta
+  - EjemploLectura (el HIJO): pide un texto con Scanner y lo escribe.
+    Pruébalo primero solo, desde el cmd:
+        cd ruta\de\tu\workspace\PSP_UD01_Ejercicios_Procesos\bin
+        java ejercicio1.EjemploLectura
+  - Ejer7 (el PADRE):
+        1. pide un texto al usuario (Scanner)
+        2. lanza "java ejercicio1.EjemploLectura" desde la carpeta bin:
+               pb.directory(new File("bin"));
+        3. le escribe el texto con getOutputStream()   ("\n" = Enter)
+        4. lee lo que contesta con getInputStream()
+        5. waitFor()
+  - Después de escribir hacemos flush() y close().
+    close() le dice al hijo "ya no hay más datos".
+  - En clase se escribe simplemente "java". En el código uso la ruta
+    completa del java de Eclipse:
+        System.getProperty("java.home") + File.separator + "bin" + File.separator + "java"
+    Así funciona aunque Java no esté en el PATH de tu Windows.
+    En el examen puedes poner "java" sin problema.
+
+
+5. EJERCICIO 2 - LA VENTANA CON 3 BOTONES
+-----------------------------------------
+
+(Las imágenes del enunciado no venían en el HTML, así que la ventana
+ está hecha siguiendo el texto.)
+
+  - Arriba: el PID del proceso PADRE, que es la propia ventana:
+        ProcessHandle.current().pid()
+  - Botón 1: abre el Bloc de notas y muestra su PID.
+  - Botón 2: ejecuta "ipconfig" en el cmd y muestra su PID y su resultado.
+  - Botón 3: pide un texto y llama 5 veces a EjemploLectura.
+             Cada vez es un proceso NUEVO, por eso salen 5 PID distintos.
+  - Todo se escribe en un JTextArea con el método escribir().
+  - leerSalida(p) es la misma lectura carácter a carácter del Ejer2,
+    pero guardando el texto en un String.
+
+  Al pulsar el botón 3, la ventana se queda quieta unos segundos.
+  Es normal: está esperando a los 5 procesos (waitFor). Para que no se
+  quede quieta habría que usar un hilo, que es lo que se ve en la UD2.
+
+  La ventana está hecha igual que con WindowBuilder (setBounds), así que
+  puedes abrirla con botón derecho > Open With > WindowBuilder Editor.
+
+
+6. PROBLEMAS TÍPICOS
+--------------------
+
+- Salen símbolos raros en las tildes (ó, á, ñ) de la salida del cmd:
+  es normal. El cmd usa otra codificación (CP850). No afecta a la nota.
+
+- Ejer7 o el botón 3 no muestran nada y el código de salida es 1:
+  Eclipse no ha compilado EjemploLectura. Haz Project > Clean... y
+  comprueba que existe bin\ejercicio1\EjemploLectura.class
+
+- El Ejer6 no crea los archivos:
+  comprueba que la carpeta "archivos" está en la raíz del proyecto.
+
+
+7. RESUMEN PARA EL EXAMEN
+-------------------------
+
+  ProcessBuilder pb = new ProcessBuilder("cmd.exe", "/c", "comando");
+  pb.directory(new File("bin"));                 // carpeta de trabajo
+  pb.redirectOutput(new File("salida.txt"));     // salida a un archivo
+  pb.redirectError(new File("errores.txt"));     // errores a un archivo
+  Process p = pb.start();                        // lanzar
+  p.pid();                                       // PID del hijo
+  p.getInputStream();                            // leer al hijo
+  p.getOutputStream();                           // escribir al hijo
+  int codigo = p.waitFor();                      // esperar (0 = bien)
+
+  Process p2 = Runtime.getRuntime().exec(new String[] {"notepad.exe"});
+  System.exit(103);       // un proceso termina con el código que tú elijas
+  ProcessHandle.current().pid();                 // PID de mi propio proceso
