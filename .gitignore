@@ -1,0 +1,25 @@
+# Compilación
+bin/
+target/
+out/
+*.class
+
+# Eclipse (se guardan .project y .classpath para poder importar los proyectos)
+.metadata/
+.settings/
+.recommenders/
+RemoteSystemsTempFiles/
+
+# IntelliJ IDEA y VS Code
+.idea/
+*.iml
+.vscode/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Credenciales
+.env
+*credenciales*.json
